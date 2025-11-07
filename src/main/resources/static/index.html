@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Погода</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: #e8e8e8;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .weather-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: #2c3e50;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .card-header-custom h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 30px;
+        }
+
+        .search-container {
+            margin-bottom: 25px;
+        }
+
+        .weather-info {
+            display: none;
+        }
+
+        .weather-info.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .city-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .city-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .weather-description {
+            font-size: 1.1rem;
+            color: #666;
+            text-transform: capitalize;
+        }
+
+        .weather-stats {
+            margin-top: 25px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e9ecef;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-unit {
+            font-size: 1rem;
+            color: #999;
+            margin-left: 5px;
+        }
+
+        .temp-large {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .feels-like {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .spinner-border-custom {
+            width: 3rem;
+            height: 3rem;
+            border-width: 0.3rem;
+            color: #2c3e50;
+        }
+
+        .timestamp {
+            text-align: center;
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .btn-search {
+            background: #2c3e50;
+            border: none;
+            padding: 10px 30px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .btn-search:hover {
+            background: #34495e;
+        }
+
+        .input-group input:focus {
+            border-color: #2c3e50;
+            box-shadow: 0 0 0 0.2rem rgba(44, 62, 80, 0.25);
+        }
+
+        @media (max-width: 768px) {
+            .city-name {
+                font-size: 2rem;
+            }
+            
+            .temp-large {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="weather-card">
+            <div class="card-header-custom">
+                <h1><i class="bi bi-cloud-sun"></i> Погода</h1>
+            </div>
+            <div class="card-body">
+                <div class="search-container">
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                        <input type="text" class="form-control" id="cityInput" 
+                               placeholder="Введите название города (например: Москва, Лондон, Париж)"
+                               onkeypress="if(event.key === 'Enter') searchWeather()">
+                        <button class="btn btn-primary btn-search" type="button" onclick="searchWeather()">
+                            <i class="bi bi-search"></i> Найти
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-center" id="loading" style="display: none;">
+                    <div class="spinner-border spinner-border-custom" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Загрузка данных о погоде...</p>
+                </div>
+
+                <div class="alert alert-danger" id="errorMessage" role="alert" style="display: none;"></div>
+
+                <div class="weather-info" id="weatherDisplay">
+                    <div class="city-header">
+                        <div class="city-name" id="cityName"></div>
+                        <div class="weather-description" id="weatherMain"></div>
+                    </div>
+
+                    <div class="row g-3 weather-stats">
+                        <div class="col-md-6 col-lg-3 d-flex">
+                            <div class="stat-card w-100">
+                                <div class="stat-icon">
+                                    <i class="bi bi-thermometer-half"></i>
+                                </div>
+                                <div class="stat-label">Температура</div>
+                                <div class="temp-large">
+                                    <span id="tempValue"></span>
+                                    <span class="stat-unit">°C</span>
+                                </div>
+                                <div class="feels-like">
+                                    Ощущается: <span id="feelsLike"></span>°C
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3 d-flex">
+                            <div class="stat-card w-100">
+                                <div class="stat-icon">
+                                    <i class="bi bi-eye"></i>
+                                </div>
+                                <div class="stat-label">Видимость</div>
+                                <div class="stat-value">
+                                    <span id="visibility"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3 d-flex">
+                            <div class="stat-card w-100">
+                                <div class="stat-icon">
+                                    <i class="bi bi-wind"></i>
+                                </div>
+                                <div class="stat-label">Ветер</div>
+                                <div class="stat-value">
+                                    <span id="windSpeed"></span>
+                                    <span class="stat-unit">м/с</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3 d-flex">
+                            <div class="stat-card w-100">
+                                <div class="stat-icon">
+                                    <i class="bi bi-sun"></i>
+                                </div>
+                                <div class="stat-label">Солнце</div>
+                                <div class="stat-value" style="font-size: 1.2rem;">
+                                    <div><i class="bi bi-sunrise"></i> <span id="sunrise"></span></div>
+                                    <div style="margin-top: 8px;"><i class="bi bi-sunset"></i> <span id="sunset"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timestamp" id="timestamp"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function searchWeather() {
+            const cityInput = document.getElementById('cityInput');
+            const city = cityInput.value.trim();
+            
+            if (!city) {
+                showError('Пожалуйста, введите название города');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const weatherDisplay = document.getElementById('weatherDisplay');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            weatherDisplay.classList.remove('show');
+            errorMessage.style.display = 'none';
+            loading.style.display = 'block';
+
+            fetch(`/weather?city=${encodeURIComponent(city)}`)
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.error || 'Ошибка при получении данных');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    loading.style.display = 'none';
+                    displayWeather(data);
+                })
+                .catch(error => {
+                    loading.style.display = 'none';
+                    showError(error.message || 'Ошибка при получении данных о погоде');
+                });
+        }
+
+        function displayWeather(data) {
+            document.getElementById('cityName').textContent = data.name || 'Неизвестно';
+            document.getElementById('weatherMain').textContent = 
+                data.weather ? `${data.weather.main} - ${data.weather.description}` : '';
+            
+            if (data.temperature) {
+                document.getElementById('tempValue').textContent = 
+                    data.temperature.temp ? Math.round(data.temperature.temp) : '-';
+                document.getElementById('feelsLike').textContent = 
+                    data.temperature.feels_like ? Math.round(data.temperature.feels_like) : '-';
+            }
+            
+            document.getElementById('visibility').textContent = 
+                data.visibility ? (data.visibility / 1000).toFixed(1) + ' км' : '-';
+            
+            document.getElementById('windSpeed').textContent = 
+                data.wind && data.wind.speed ? data.wind.speed.toFixed(1) : '-';
+            
+            if (data.sys) {
+                const sunrise = new Date(data.sys.sunrise * 1000);
+                const sunset = new Date(data.sys.sunset * 1000);
+                document.getElementById('sunrise').textContent = 
+                    sunrise.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('sunset').textContent = 
+                    sunset.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            }
+            
+            if (data.datetime) {
+                const date = new Date(data.datetime * 1000);
+                document.getElementById('timestamp').textContent = 
+                    'Обновлено: ' + date.toLocaleString('ru-RU');
+            }
+            
+            weatherDisplay.classList.add('show');
+        }
+
+        function showError(message) {
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        document.getElementById('cityInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchWeather();
+            }
+        });
+    </script>
+</body>
+</html>
